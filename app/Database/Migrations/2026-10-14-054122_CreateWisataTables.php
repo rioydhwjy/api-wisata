@@ -47,7 +47,7 @@ class CreateWisataTables extends Migration
             ],
             'age' => [
                 'type' => 'INT',
-                'null' => true,
+                'null' => false,
             ],
         ]);
         $this->forge->addPrimaryKey('user_id');
@@ -61,15 +61,15 @@ class CreateWisataTables extends Migration
             ],
             'user_id' => [
                 'type' => 'INT',
-                'null' => true,
+                'null' => false,
             ],
             'place_id' => [
                 'type' => 'INT',
-                'null' => true,
+                'null' => false,
             ],
             'place_rating' => [
                 'type' => 'INT',
-                'null' => true,
+                'null' => false,
             ],
         ]);
         $this->forge->addPrimaryKey('rating_id');

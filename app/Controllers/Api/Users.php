@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api;
 
+use App\Models\RatingModel;
 use CodeIgniter\HTTP\Exceptions\HTTPException;
 use CodeIgniter\RESTful\ResourceController;
 
@@ -13,26 +14,33 @@ class Users extends ResourceController
     private function getInput(): ?array
     {
         try {
-            $input = $this->request->getJSON(true);
+            $input = $this->request->getJSON();
         } catch (HTTPException $e) {
             return null;
         }
-        return empty($input) ? null : $input;
+
+        return $input instanceof \stdClass ? get_object_vars($input) ?: null : null;
     }
 
     public function index()
     {
-        $q = $this->request->getGet('q');
-        if ($q) {
+        $this->model->where('data_origin', 'operator');
+        $qParam = $this->request->getGet('q');
+        $q = is_string($qParam) ? mb_substr(trim($qParam), 0, 100) : '';
+        if ($q !== '') {
             $this->model->like('location', $q, 'both', null, true);
         }
 
-        $data = $this->model->orderBy('user_id', 'ASC')->findAll();
+        $page = min(1000000, max(1, (int) $this->request->getGet('page')));
+        $perPage = min(100, max(1, (int) ($this->request->getGet('per_page') ?? 20)));
+        $data = $this->model->orderBy('user_id', 'ASC')->paginate($perPage, 'default', $page);
 
         return $this->respond([
             'status'  => 200,
             'message' => 'Daftar user',
-            'total'   => count($data),
+            'total'   => $this->model->pager->getTotal(),
+            'page'    => $page,
+            'per_page'=> $perPage,
             'data'    => $data,
         ]);
     }
@@ -40,7 +48,7 @@ class Users extends ResourceController
     public function show($id = null)
     {
         $data = $this->model->find($id);
-        if (! $data) {
+        if (! $data || ($data['data_origin'] ?? null) !== 'operator') {
             return $this->failNotFound("User dengan id {$id} tidak ditemukan.");
         }
 
@@ -58,6 +66,8 @@ class Users extends ResourceController
             return $this->fail('Body request harus berupa JSON dan tidak boleh kosong.', 400);
         }
 
+        $input['data_origin'] = 'operator';
+
         if (! $this->model->insert($input)) {
             return $this->failValidationErrors($this->model->errors());
         }
@@ -71,7 +81,8 @@ class Users extends ResourceController
 
     public function update($id = null)
     {
-        if (! $this->model->find($id)) {
+        $existing = $this->model->find($id);
+        if (! $existing) {
             return $this->failNotFound("User dengan id {$id} tidak ditemukan.");
         }
 
@@ -80,6 +91,10 @@ class Users extends ResourceController
             return $this->fail('Body request harus berupa JSON dan tidak boleh kosong.', 400);
         }
 
+        unset($input['user_id'], $input['data_origin']);
+        if ($this->request->getMethod(true) === 'PATCH') {
+            $input = array_replace($existing, $input);
+        }
         $input['user_id'] = $id;
 
         if (! $this->model->update($id, $input)) {
@@ -99,7 +114,13 @@ class Users extends ResourceController
             return $this->failNotFound("User dengan id {$id} tidak ditemukan.");
         }
 
-        $this->model->delete($id);
+        if ((new RatingModel())->where('user_id', $id)->countAllResults() > 0) {
+            return $this->fail('User tidak dapat dihapus karena masih memiliki rating.', 409);
+        }
+
+        if (! $this->model->delete($id)) {
+            return $this->fail('User tidak dapat dihapus karena masih memiliki rating.', 409);
+        }
 
         return $this->respondDeleted([
             'status'  => 200,

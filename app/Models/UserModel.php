@@ -10,7 +10,7 @@ class UserModel extends Model
     protected $primaryKey       = 'user_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
-    protected $allowedFields    = ['location', 'age'];
+    protected $allowedFields    = ['location', 'age', 'data_origin'];
     protected $useTimestamps    = false;
 
     protected $validationRules = [

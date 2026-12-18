@@ -25,6 +25,7 @@
 # app_baseURL = ''
 # app.forceGlobalSecureRequests = false
 # app.CSPEnabled = false
+# APP_ADMIN_PASSWORD = set-a-private-password-at-least-16-characters
 
 #--------------------------------------------------------------------
 # DATABASE
@@ -37,6 +38,14 @@
 # database.default.DBDriver = MySQLi
 # database.default.DBPrefix =
 # database.default.port = 3306
+
+# API security. Set a random secret in .env or Railway; never commit the secret.
+# API_KEY = replace-with-a-long-random-secret
+
+# Railway database connections. DATABASE_URL supports PostgreSQL/MySQL URLs.
+# Alternatively set DB_DRIVER, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD.
+# DB_DRIVER = Postgre
+# DATABASE_URL =
 
 # If you use MySQLi as tests, first update the values of Config\Database::$tests.
 # database.tests.hostname = localhost

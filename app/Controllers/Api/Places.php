@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Api;
 
+use App\Models\RatingModel;
 use CodeIgniter\HTTP\Exceptions\HTTPException;
 use CodeIgniter\RESTful\ResourceController;
 
@@ -14,18 +15,20 @@ class Places extends ResourceController
     private function getInput(): ?array
     {
         try {
-            $input = $this->request->getJSON(true);
+            $input = $this->request->getJSON();
         } catch (HTTPException $e) {
             return null;
         }
-        return empty($input) ? null : $input;
+
+        return $input instanceof \stdClass ? get_object_vars($input) ?: null : null;
     }
 
     // GET /api/places (opsional: ?q=kata_kunci)
     public function index()
     {
-        $q = $this->request->getGet('q');
-        if ($q) {
+        $qParam = $this->request->getGet('q');
+        $q = is_string($qParam) ? mb_substr(trim($qParam), 0, 100) : '';
+        if ($q !== '') {
             $this->model->groupStart()
                 ->like('place_name', $q, 'both', null, true) // ILIKE (case-insensitive)
                 ->orLike('category', $q, 'both', null, true)
@@ -33,12 +36,18 @@ class Places extends ResourceController
                 ->groupEnd();
         }
 
-        $data = $this->model->orderBy('place_id', 'ASC')->findAll();
+        $this->model->where('source_url IS NOT NULL');
+
+        $page = min(1000000, max(1, (int) $this->request->getGet('page')));
+        $perPage = min(100, max(1, (int) ($this->request->getGet('per_page') ?? 20)));
+        $data = $this->model->orderBy('place_id', 'ASC')->paginate($perPage, 'default', $page);
 
         return $this->respond([
             'status'  => 200,
             'message' => 'Daftar tempat wisata',
-            'total'   => count($data),
+            'total'   => $this->model->pager->getTotal(),
+            'page'    => $page,
+            'per_page'=> $perPage,
             'data'    => $data,
         ]);
     }
@@ -47,7 +56,7 @@ class Places extends ResourceController
     public function show($id = null)
     {
         $data = $this->model->find($id);
-        if (! $data) {
+        if (! $data || empty($data['source_url'])) {
             return $this->failNotFound("Tempat wisata dengan id {$id} tidak ditemukan.");
         }
 
@@ -80,7 +89,8 @@ class Places extends ResourceController
     // PUT/PATCH /api/places/{id}
     public function update($id = null)
     {
-        if (! $this->model->find($id)) {
+        $existing = $this->model->find($id);
+        if (! $existing) {
             return $this->failNotFound("Tempat wisata dengan id {$id} tidak ditemukan.");
         }
 
@@ -89,7 +99,11 @@ class Places extends ResourceController
             return $this->fail('Body request harus berupa JSON dan tidak boleh kosong.', 400);
         }
 
-        $input['place_id'] = $id; // dibutuhkan oleh rule is_unique[...,place_id,{place_id}]
+        unset($input['place_id']);
+        if ($this->request->getMethod(true) === 'PATCH') {
+            $input = array_replace($existing, $input);
+        }
+        $input['place_id'] = $id;
 
         if (! $this->model->update($id, $input)) {
             return $this->failValidationErrors($this->model->errors());
@@ -109,7 +123,13 @@ class Places extends ResourceController
             return $this->failNotFound("Tempat wisata dengan id {$id} tidak ditemukan.");
         }
 
-        $this->model->delete($id);
+        if ((new RatingModel())->where('place_id', $id)->countAllResults() > 0) {
+            return $this->fail('Tempat wisata tidak dapat dihapus karena masih digunakan.', 409);
+        }
+
+        if (! $this->model->delete($id)) {
+            return $this->fail('Tempat wisata tidak dapat dihapus karena masih digunakan.', 409);
+        }
 
         return $this->respondDeleted([
             'status'  => 200,

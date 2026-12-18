@@ -10,7 +10,7 @@ class RatingModel extends Model
     protected $primaryKey       = 'rating_id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
-    protected $allowedFields    = ['user_id', 'place_id', 'place_rating'];
+    protected $allowedFields    = ['user_id', 'place_id', 'place_rating', 'data_origin'];
     protected $useTimestamps    = false;
 
     protected $validationRules = [

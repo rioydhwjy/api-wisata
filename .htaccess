@@ -1,0 +1,22 @@
+# Disable directory browsing
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+	Options +FollowSymlinks
+	RewriteEngine On
+
+	# Block direct access to sensitive files and directories
+	RewriteRule ^(?:\.env|\.git|app|build|docs|tests|vendor|writable)(?:/|$) - [F,L,NC]
+	RewriteRule ^(?:composer\.(?:json|lock)|phpunit\.dist\.xml|preload\.php|railway\.json|spark|builds|env)$ - [F,L,NC]
+
+	# Forward all requests to the public front directory
+	RewriteCond %{REQUEST_URI} !^/public/
+	RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+	ErrorDocument 404 /public/index.php
+</IfModule>
+
+# Disable server signature
+ServerSignature Off

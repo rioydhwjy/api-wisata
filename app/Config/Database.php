@@ -195,6 +195,52 @@ class Database extends Config
     {
         parent::__construct();
 
+        $databaseUrl = (string) env('DATABASE_URL', '');
+        $urlParts = $databaseUrl !== '' ? parse_url($databaseUrl) : [];
+        $urlParts = is_array($urlParts) ? $urlParts : [];
+        $urlOptions = [];
+        parse_str($urlParts['query'] ?? '', $urlOptions);
+        $urlScheme = strtolower($urlParts['scheme'] ?? '');
+        $configuredDriver = (string) env('DB_DRIVER', env('database.default.DBDriver', ''));
+        $isPostgres = in_array($urlScheme, ['postgres', 'postgresql'], true)
+            || strtolower($configuredDriver) === 'postgres';
+        $driver = $configuredDriver !== '' ? $configuredDriver : ($isPostgres ? 'Postgre' : 'MySQLi');
+        $driverPrefix = $isPostgres ? 'PG' : 'MYSQL';
+
+        $this->default = array_replace($this->default, [
+            'hostname' => env('DB_HOST', $urlParts['host'] ?? env($driverPrefix . 'HOST', 'localhost')),
+            'username' => env('DB_USERNAME', isset($urlParts['user']) ? rawurldecode($urlParts['user']) : env($driverPrefix . 'USER', '')),
+            'password' => env('DB_PASSWORD', isset($urlParts['pass']) ? rawurldecode($urlParts['pass']) : env($driverPrefix . 'PASSWORD', '')),
+            'database' => env('DB_DATABASE', isset($urlParts['path']) ? ltrim($urlParts['path'], '/') : env($driverPrefix . 'DATABASE', '')),
+            'DBDriver' => $driver,
+            'DBDebug'  => ENVIRONMENT !== 'production',
+            'charset'  => $isPostgres ? 'utf8' : 'utf8mb4',
+            'DBCollat' => $isPostgres ? '' : 'utf8mb4_unicode_ci',
+            'port'     => (int) env('DB_PORT', $urlParts['port'] ?? env($driverPrefix . 'PORT', $isPostgres ? 5432 : 3306)),
+            'schema'   => env('DB_SCHEMA', $isPostgres ? 'public' : ''),
+        ]);
+
+        if ($isPostgres) {
+            $sslMode = env('DB_SSLMODE', $urlOptions['sslmode'] ?? '');
+            if ($sslMode !== '') {
+                $this->default['sslmode'] = $sslMode;
+            }
+
+            $connectTimeout = env('DB_CONNECT_TIMEOUT', $urlOptions['connect_timeout'] ?? '');
+            if ($connectTimeout !== '') {
+                $this->default['connect_timeout'] = (string) $connectTimeout;
+            }
+
+            $options = env('DB_OPTIONS', $urlOptions['options'] ?? '');
+            if ($options !== '') {
+                $this->default['options'] = (string) $options;
+            }
+        }
+
+        if ($driver === 'SQLite3') {
+            $this->default['foreignKeys'] = true;
+        }
+
         // Ensure that we always set the database group to 'tests' if
         // we are currently running an automated test suite, so that
         // we don't overwrite live data on accident.
