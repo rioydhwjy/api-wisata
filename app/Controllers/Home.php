@@ -88,7 +88,8 @@ class Home extends BaseController
         $gsgToken = (string) env('GSG_API_TOKEN', env('API_ACCESS_TOKEN', env('API_BEARER_TOKEN', '')));
         if (strlen(trim($gsgToken)) >= 32) {
             try {
-                $response = service('curlrequest', ['connect_timeout' => 4, 'timeout' => 8, 'headers' => ['Accept' => 'application/json', 'Authorization' => 'Bearer ' . trim($gsgToken), 'User-Agent' => 'WisataNetworkOverview/1.0']])->get($gsgUrl);
+                $response = service('curlrequest', ['connect_timeout' => 4, 'timeout' => 8, 'http_errors' => false, 'headers' => ['Accept' => 'application/json', 'Authorization' => 'Bearer ' . trim($gsgToken), 'User-Agent' => 'WisataNetworkOverview/1.0']])->get($gsgUrl);
+                if ($response->getStatusCode() !== 200) { throw new \RuntimeException('HTTP ' . $response->getStatusCode() . ' body=' . mb_substr((string) $response->getBody(), 0, 200)); }
                 $payload = json_decode($response->getBody(), true);
                 $overview['gsgSchedules'] = is_numeric($payload['schedules'] ?? null) ? (int) $payload['schedules'] : null;
                 $overview['gsgStatus'] = $response->getStatusCode() === 200 ? 'Terhubung' : 'Tidak tersedia';
