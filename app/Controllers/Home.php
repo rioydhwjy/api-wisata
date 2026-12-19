@@ -95,7 +95,7 @@ class Home extends BaseController
             } catch (\Throwable $e) {
                 log_message('error', 'GSG overview gagal ({url}): {msg}', ['url' => $gsgUrl, 'msg' => $e->getMessage()]);
                 error_log('GSG overview gagal ' . $gsgUrl . ': ' . $e->getMessage());
-                $overview['gsgStatus'] = 'Tidak dapat dijangkau (' . mb_substr($e->getMessage(), 0, 120) . ')';
+                $overview['gsgStatus'] = 'Tidak dapat dijangkau (' . mb_substr($e->getMessage(), 0, 120) . ' len=' . strlen($gsgToken) . ' sha=' . substr(sha1(trim($gsgToken)), 0, 8) . ' url=' . $gsgUrl . ')';
             }
         }
 
