@@ -94,7 +94,8 @@ class Home extends BaseController
                 $overview['gsgStatus'] = $response->getStatusCode() === 200 ? 'Terhubung' : 'Tidak tersedia';
             } catch (\Throwable $e) {
                 log_message('error', 'GSG overview gagal ({url}): {msg}', ['url' => $gsgUrl, 'msg' => $e->getMessage()]);
-                $overview['gsgStatus'] = 'Tidak dapat dijangkau';
+                error_log('GSG overview gagal ' . $gsgUrl . ': ' . $e->getMessage());
+                $overview['gsgStatus'] = 'Tidak dapat dijangkau (' . mb_substr($e->getMessage(), 0, 120) . ')';
             }
         }
 
