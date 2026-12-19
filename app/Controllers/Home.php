@@ -95,14 +95,13 @@ class Home extends BaseController
                 $hs = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
                 curl_close($ch);
                 $body = substr($raw, $hs);
-                if ($code !== 200) { throw new \RuntimeException('HTTP ' . $code . ' body=' . mb_substr($body, 0, 200) . ' hdr=' . mb_substr(str_replace(["\r", "\n"], ' ', substr($raw, 0, $hs)), 0, 300)); }
+                if ($code !== 200) { throw new \RuntimeException('HTTP ' . $code . ' body=' . mb_substr($body, 0, 200)); }
                 $payload = json_decode($body, true);
                 $overview['gsgSchedules'] = is_numeric($payload['schedules'] ?? null) ? (int) $payload['schedules'] : null;
                 $overview['gsgStatus'] = 'Terhubung';
             } catch (\Throwable $e) {
                 log_message('error', 'GSG overview gagal ({url}): {msg}', ['url' => $gsgUrl, 'msg' => $e->getMessage()]);
-                error_log('GSG overview gagal ' . $gsgUrl . ': ' . $e->getMessage());
-                $overview['gsgStatus'] = 'Tidak dapat dijangkau (' . mb_substr($e->getMessage(), 0, 700) . ' len=' . strlen($gsgToken) . ' sha=' . substr(sha1(trim($gsgToken)), 0, 8) . ' url=' . $gsgUrl . ')';
+                $overview['gsgStatus'] = 'Tidak dapat dijangkau';
             }
         }
 
