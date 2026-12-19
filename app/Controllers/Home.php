@@ -88,20 +88,26 @@ class Home extends BaseController
         $gsgToken = (string) env('GSG_API_TOKEN', env('API_ACCESS_TOKEN', env('API_BEARER_TOKEN', '')));
         if (strlen(trim($gsgToken)) >= 32) {
             try {
-                $response = service('curlrequest', ['connect_timeout' => 4, 'timeout' => 8, 'http_errors' => false, 'headers' => ['Accept' => 'application/json', 'Authorization' => 'Bearer ' . trim($gsgToken), 'User-Agent' => 'WisataNetworkOverview/1.0']])->get($gsgUrl);
-                if ($response->getStatusCode() !== 200) { throw new \RuntimeException('HTTP ' . $response->getStatusCode() . ' body=' . mb_substr((string) $response->getBody(), 0, 200)); }
-                $payload = json_decode($response->getBody(), true);
+                $ch = curl_init($gsgUrl);
+                curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_TIMEOUT => 8, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_HTTPHEADER => ['Accept: application/json', 'Authorization: Bearer ' . trim($gsgToken), 'User-Agent: WisataNetworkOverview/1.0']]);
+                $raw = (string) curl_exec($ch);
+                $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                $hs = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+                curl_close($ch);
+                $body = substr($raw, $hs);
+                if ($code !== 200) { throw new \RuntimeException('HTTP ' . $code . ' body=' . mb_substr($body, 0, 200) . ' hdr=' . mb_substr(str_replace(["\r", "\n"], ' ', substr($raw, 0, $hs)), 0, 300)); }
+                $payload = json_decode($body, true);
                 $overview['gsgSchedules'] = is_numeric($payload['schedules'] ?? null) ? (int) $payload['schedules'] : null;
-                $overview['gsgStatus'] = $response->getStatusCode() === 200 ? 'Terhubung' : 'Tidak tersedia';
+                $overview['gsgStatus'] = 'Terhubung';
             } catch (\Throwable $e) {
                 log_message('error', 'GSG overview gagal ({url}): {msg}', ['url' => $gsgUrl, 'msg' => $e->getMessage()]);
                 error_log('GSG overview gagal ' . $gsgUrl . ': ' . $e->getMessage());
-                $overview['gsgStatus'] = 'Tidak dapat dijangkau (' . mb_substr($e->getMessage(), 0, 120) . ' len=' . strlen($gsgToken) . ' sha=' . substr(sha1(trim($gsgToken)), 0, 8) . ' url=' . $gsgUrl . ')';
+                $overview['gsgStatus'] = 'Tidak dapat dijangkau (' . mb_substr($e->getMessage(), 0, 700) . ' len=' . strlen($gsgToken) . ' sha=' . substr(sha1(trim($gsgToken)), 0, 8) . ' url=' . $gsgUrl . ')';
             }
         }
 
         $failed = in_array('Tidak dapat dijangkau', [$overview['pilotStatus'], $overview['gsgStatus']], true);
-        $cache->save('wisata_cross_app_overview', $overview, $failed ? 15 : 300);
+        $cache->save('wisata_cross_app_overview', $overview, ($failed || $overview['gsgSchedules'] === null) ? 15 : 300);
         return $overview;
     }
 
