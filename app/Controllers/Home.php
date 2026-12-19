@@ -92,12 +92,14 @@ class Home extends BaseController
                 $payload = json_decode($response->getBody(), true);
                 $overview['gsgSchedules'] = is_numeric($payload['schedules'] ?? null) ? (int) $payload['schedules'] : null;
                 $overview['gsgStatus'] = $response->getStatusCode() === 200 ? 'Terhubung' : 'Tidak tersedia';
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                log_message('error', 'GSG overview gagal ({url}): {msg}', ['url' => $gsgUrl, 'msg' => $e->getMessage()]);
                 $overview['gsgStatus'] = 'Tidak dapat dijangkau';
             }
         }
 
-        $cache->save('wisata_cross_app_overview', $overview, 300);
+        $failed = in_array('Tidak dapat dijangkau', [$overview['pilotStatus'], $overview['gsgStatus']], true);
+        $cache->save('wisata_cross_app_overview', $overview, $failed ? 15 : 300);
         return $overview;
     }
 
