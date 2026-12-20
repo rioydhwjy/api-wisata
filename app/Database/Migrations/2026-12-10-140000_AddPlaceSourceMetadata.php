@@ -11,6 +11,7 @@ class AddPlaceSourceMetadata extends Migration
     {
         $this->forge->modifyColumn('places', [
             'price' => [
+                'name'       => 'price',
                 'type'       => 'DECIMAL',
                 'constraint' => '12,2',
                 'default'    => null,
@@ -55,6 +56,7 @@ class AddPlaceSourceMetadata extends Migration
         $this->forge->dropColumn('places', ['osm_type', 'osm_id', 'latitude', 'longitude', 'source_url']);
         $this->forge->modifyColumn('places', [
             'price' => [
+                'name'       => 'price',
                 'type'       => 'DECIMAL',
                 'constraint' => '12,2',
                 'default'    => 0,

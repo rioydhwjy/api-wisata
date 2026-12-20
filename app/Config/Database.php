@@ -230,11 +230,6 @@ class Database extends Config
             if ($connectTimeout !== '') {
                 $this->default['connect_timeout'] = (string) $connectTimeout;
             }
-
-            $options = env('DB_OPTIONS', $urlOptions['options'] ?? '');
-            if ($options !== '') {
-                $this->default['options'] = (string) $options;
-            }
         }
 
         if ($driver === 'SQLite3') {

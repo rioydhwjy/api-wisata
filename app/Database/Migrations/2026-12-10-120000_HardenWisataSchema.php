@@ -11,6 +11,7 @@ class HardenWisataSchema extends Migration
         if ($this->db->DBDriver !== 'SQLite3') {
             $this->forge->modifyColumn('users', [
                 'age' => [
+                    'name' => 'age',
                     'type' => 'INT',
                     'null' => false,
                 ],
@@ -18,14 +19,17 @@ class HardenWisataSchema extends Migration
 
             $this->forge->modifyColumn('ratings', [
                 'user_id' => [
+                    'name' => 'user_id',
                     'type' => 'INT',
                     'null' => false,
                 ],
                 'place_id' => [
+                    'name' => 'place_id',
                     'type' => 'INT',
                     'null' => false,
                 ],
                 'place_rating' => [
+                    'name' => 'place_rating',
                     'type' => 'INT',
                     'null' => false,
                 ],
@@ -46,6 +50,7 @@ class HardenWisataSchema extends Migration
         if ($this->db->DBDriver !== 'SQLite3') {
             $this->forge->modifyColumn('users', [
                 'age' => [
+                    'name' => 'age',
                     'type' => 'INT',
                     'null' => true,
                 ],
@@ -53,14 +58,17 @@ class HardenWisataSchema extends Migration
 
             $this->forge->modifyColumn('ratings', [
                 'user_id' => [
+                    'name' => 'user_id',
                     'type' => 'INT',
                     'null' => true,
                 ],
                 'place_id' => [
+                    'name' => 'place_id',
                     'type' => 'INT',
                     'null' => true,
                 ],
                 'place_rating' => [
+                    'name' => 'place_rating',
                     'type' => 'INT',
                     'null' => true,
                 ],
